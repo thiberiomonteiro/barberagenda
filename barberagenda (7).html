@@ -1,0 +1,1050 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>BarberAgenda</title>
+<style>
+:root{--bg:#0e1013;--panel:#191c21;--line:#30343c;--gold:#dfb45e;--muted:#a7adb7;--green:#69d3a0;--red:#e06c75}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:#f6f6f4;font:16px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}
+header{border-bottom:1px solid var(--line);padding:18px max(18px,calc((100% - 1000px)/2));display:flex;align-items:center}
+.logo{font-size:21px;font-weight:900;letter-spacing:.5px;color:#f6f6f4;text-decoration:none;cursor:pointer}
+.logo span{color:var(--gold)}
+main{max-width:1000px;margin:32px auto;padding:0 18px 48px}
+.eyebrow{font-size:12px;color:var(--gold);letter-spacing:2px;text-transform:uppercase;font-weight:bold}
+h1{font-size:clamp(28px,5vw,40px);margin:8px 0}
+h2{font-size:19px;margin:0 0 16px}
+.muted{color:var(--muted);line-height:1.5}
+.layout{display:grid;grid-template-columns:1.1fr .9fr;gap:18px;margin-top:18px}
+.home-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:24px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:17px;padding:21px}
+label{display:block;margin:14px 0 7px;color:#c9cbd0;font-size:13px}
+input,select{width:100%;padding:13px;border:1px solid var(--line);background:#101317;color:#fff;border-radius:9px;font-size:15px}
+input:focus,select:focus{outline:none;border-color:var(--gold)}
+button{border:0;border-radius:9px;padding:13px 16px;font-weight:bold;cursor:pointer;font-size:14px}
+a{color:inherit;text-decoration:none}
+.navlink{background:#242830;padding:11px 16px;border-radius:9px;color:#f6f6f4;font-size:14px;display:inline-block;transition:opacity .15s ease}
+.navlink:hover{opacity:.9}
+.primary{background:var(--gold);color:#17130b;width:100%;margin-top:18px}
+.smallbtn{background:#292e36;color:#eee;padding:10px 14px}
+.arrow-btn{background:#242830;color:var(--gold);border:1px solid var(--line);width:44px;height:44px;padding:0;border-radius:10px;font-size:20px;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0}
+.note{font-size:12px;color:var(--muted);line-height:1.5;margin-top:6px}
+.service{display:flex;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--line);gap:10px}
+.price{color:var(--gold);font-weight:bold;white-space:nowrap}
+.success{display:none;margin-top:13px;background:#183a2d;color:var(--green);padding:12px;border-radius:9px;font-size:14px;line-height:1.5}
+.error{display:none;margin-top:13px;background:#3a1d22;color:var(--red);padding:12px;border-radius:9px;font-size:14px;line-height:1.5}
+.hidden{display:none!important}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.booking{border-top:1px solid var(--line);padding:15px 0}.booking strong{font-size:16px}
+.meta{color:var(--muted);font-size:13px;line-height:1.7;margin-top:6px}
+.pill{display:inline-block;padding:6px 10px;border-radius:20px;background:#183a2d;color:var(--green);font-size:11px;font-weight:bold}
+.empty{color:var(--muted);padding:18px 0}
+.dangerbtn{background:#3a1d22;color:var(--red);border:1px solid #6b3038;padding:9px 13px;font-size:13px}
+.dangerbtn:hover{background:#4b252b}
+.loginbox{max-width:430px;margin:25px auto}
+.warning{font-size:12px;color:#e8c47e;line-height:1.5;margin-top:13px}
+.banner{width:100%;max-height:240px;object-fit:cover;border-radius:14px;border:1px solid var(--line);margin-bottom:18px;display:block}
+.sharebox{display:flex;gap:8px;margin-top:14px}
+.sharebox input{padding:10px 12px;font-size:13px}
+.tabs{display:flex;gap:8px;margin:18px 0;flex-wrap:wrap}
+.tabbtn{background:#242830;color:#ddd}
+.tabbtn.active{background:var(--gold);color:#17130b}
+.svc-row{display:grid;grid-template-columns:1fr 110px auto;gap:8px;margin-bottom:8px}
+
+/* Confirmação obrigatória do WhatsApp */
+.confirm-box{margin-top:16px;padding:12px 14px;background:#101317;border:1px solid #3d3523;border-radius:10px}
+.confirm-label{display:flex;align-items:flex-start;gap:10px;margin:0;color:#e8c47e;font-size:13px;line-height:1.45;cursor:pointer}
+.confirm-label input{width:18px;height:18px;margin-top:2px;flex-shrink:0;accent-color:var(--gold)}
+
+/* Cartão detalhado em Meus Agendamentos */
+.apt-card{background:#101317;border:1px solid var(--line);border-radius:14px;padding:16px;margin-top:14px}
+.apt-top{display:flex;align-items:center;gap:12px;margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid #262a32;flex-wrap:wrap}
+.apt-thumb{width:52px;height:52px;border-radius:10px;object-fit:cover;border:1px solid var(--line);flex-shrink:0}
+.apt-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.apt-field{background:#16191f;border:1px solid #262a32;border-radius:9px;padding:10px 12px}
+.apt-label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.7px;margin-bottom:3px}
+.apt-value{font-size:14px;font-weight:bold;color:#f6f6f4;word-break:break-word}
+.apt-value.gold{color:var(--gold)}
+.apt-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;align-items:center}
+
+/* Grade de horários por dia da semana e turnos */
+.schedule-day{background:#101317;border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:10px}
+.schedule-day-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.day-toggle{display:inline-flex;align-items:center;gap:8px;font-weight:bold;color:#f6f6f4;margin:0;cursor:pointer}
+.day-toggle input{width:auto;margin:0;accent-color:var(--gold)}
+.shifts-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
+.shift-box{background:#16191f;border:1px solid var(--line);border-radius:10px;padding:10px}
+.shift-title{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--gold);font-weight:bold;margin:0 0 8px;cursor:pointer}
+.shift-title input{width:auto;margin:0;accent-color:var(--gold)}
+.shift-inputs{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.shift-inputs input{padding:8px 6px;font-size:13px}
+.shift-inputs.disabled{opacity:.35;pointer-events:none}
+.hours-item{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid #262a32;font-size:13px}
+.hours-item:last-child{border-bottom:0}
+.hours-day{font-weight:bold;color:#f6f6f4;min-width:44px}
+.hours-val{color:var(--muted);text-align:right;line-height:1.4}
+
+/* Slots agrupados por período */
+.period-wrap{margin-top:8px}
+.period-group{margin-bottom:12px}
+.period-label{font-size:12px;color:var(--gold);text-transform:uppercase;letter-spacing:1px;font-weight:bold;margin-bottom:6px}
+.slot-grid{display:flex;flex-wrap:wrap;gap:8px}
+.slot-btn{background:#101317;color:#f6f6f4;border:1px solid var(--line);padding:9px 13px;border-radius:9px;font-size:14px;font-weight:bold;cursor:pointer}
+.slot-btn:hover{border-color:var(--gold)}
+.slot-btn.active{background:var(--gold);color:#17130b;border-color:var(--gold)}
+
+@media(max-width:720px){
+  .layout,.home-grid,.apt-grid{grid-template-columns:1fr}
+  .svc-row,.shifts-grid{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<!-- CABEÇALHO LIMPO APENAS COM A LOGO -->
+<header>
+  <a class="logo" id="logoLink" href="#/" onclick="goTo('');return false;">BARBER<span>AGENDA</span></a>
+</header>
+
+<main>
+  <!-- FOTO OPCIONAL DA BARBEARIA -->
+  <img id="shopBanner" class="banner hidden" alt="Foto da barbearia">
+
+  <!-- MENU PRINCIPAL (#/) -->
+  <section id="homePage">
+    <div class="eyebrow">Menu principal</div>
+    <h1 id="homeTitle">Bem-vindo à BarberAgenda.</h1>
+    <p class="muted" id="homeAddress">Escolha a área para continuar.</p>
+    <div class="home-grid">
+      <div class="card">
+        <h2>Área do cliente</h2>
+        <p class="muted">Agende seu horário por período ou acompanhe e cancele seus agendamentos.</p>
+        <button type="button" class="navlink" onclick="goTo('cliente')">Entrar como cliente</button>
+        <div class="sharebox">
+          <input id="linkClient" readonly aria-label="Link de agendamento para clientes">
+          <button class="smallbtn" type="button" onclick="copyShare('linkClient','fbClient')">Copiar</button>
+        </div>
+        <div class="note" id="fbClient"></div>
+      </div>
+      <div class="card">
+        <h2>Área profissional</h2>
+        <p class="muted">Acesse a agenda e personalize nome, foto, serviços e horários por dia.</p>
+        <button type="button" class="navlink" onclick="goTo('profissionais')">Entrar como profissional</button>
+        <div class="sharebox">
+          <input id="linkPro" readonly aria-label="Link da área profissional">
+          <button class="smallbtn" type="button" onclick="copyShare('linkPro','fbPro')">Copiar</button>
+        </div>
+        <div class="note" id="fbPro"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ÁREA DO CLIENTE (#/cliente e #/agendamentos) -->
+  <section id="clientPage" class="hidden">
+    <div class="row">
+      <div>
+        <div class="eyebrow">Área do cliente</div>
+        <h1 id="clientTitle">Agende seu corte.</h1>
+      </div>
+      <button class="arrow-btn" type="button" onclick="goTo('')" aria-label="Voltar" title="Voltar">←</button>
+    </div>
+
+    <div class="tabs">
+      <button class="tabbtn active" id="tabClientBook" type="button" onclick="switchClientTab('book')">Novo agendamento</button>
+      <button class="tabbtn" id="tabClientMine" type="button" onclick="switchClientTab('mine')">Meus agendamentos</button>
+    </div>
+
+    <!-- ABA 1: NOVO AGENDAMENTO -->
+    <div id="clientPanelBook">
+      <p class="muted" style="margin-top:0">Escolha o serviço, a data e um horário livre (separados por manhã, tarde e noite).</p>
+      <div class="layout">
+        <div class="card">
+          <h2>Novo agendamento</h2>
+          <form id="form">
+            <label for="name">Seu nome</label>
+            <input id="name" required maxlength="60" placeholder="Seu nome">
+
+            <label for="phone">WhatsApp</label>
+            <input id="phone" required inputmode="tel" placeholder="(00) 00000-0000" oninput="updateConfirmText()">
+
+            <label for="service">Serviço</label>
+            <select id="service"></select>
+
+            <label for="date">Data</label>
+            <input type="date" id="date" required>
+
+            <label>Horário</label>
+            <input type="hidden" id="time" required>
+            <div id="slotContainer" class="period-wrap"></div>
+
+            <div class="confirm-box">
+              <label class="confirm-label" for="confirmPhone">
+                <input type="checkbox" id="confirmPhone">
+                <span id="confirmPhoneText">Confirmo que meu número está correto e estou ciente de que a barbearia não se responsabiliza por informações digitadas incorretamente.</span>
+              </label>
+            </div>
+
+            <button class="primary" type="submit">Marcar meu horário</button>
+            <div id="success" class="success"></div>
+            <div id="goBookingsWrap" class="hidden" style="margin-top:10px">
+              <button class="smallbtn" type="button" style="width:100%" onclick="goTo('agendamentos')">Ver meus agendamentos</button>
+            </div>
+            <div id="formError" class="error"></div>
+          </form>
+        </div>
+
+        <aside class="card">
+          <h2>Serviços e preços</h2>
+          <div id="servicesList"></div>
+
+          <h2 style="margin-top:25px">Dias e horários</h2>
+          <div id="hoursText"></div>
+
+          <div id="mapBox" class="hidden" style="margin-top:16px">
+            <p class="muted" id="mapAddressText" style="margin:0 0 10px"></p>
+            <a class="navlink" id="mapLink" target="_blank" rel="noopener">Ver no Google Maps</a>
+          </div>
+        </aside>
+      </div>
+    </div>
+
+    <!-- ABA 2: MEUS AGENDAMENTOS -->
+    <div id="clientPanelMine" class="hidden">
+      <div class="card">
+        <div class="row">
+          <h2 style="margin:0">Meus agendamentos</h2>
+          <button class="smallbtn" type="button" onclick="toggleOtherPhone()">Consultar outro número</button>
+        </div>
+        <p class="muted" id="savedPhoneInfo" style="margin:8px 0 0;font-size:13px"></p>
+
+        <div id="otherPhoneBox" class="hidden" style="margin-top:14px;padding-top:14px;border-top:1px solid var(--line)">
+          <form onsubmit="event.preventDefault();lookupCustomPhone();">
+            <label for="lookup" style="margin-top:0">Digite outro WhatsApp</label>
+            <div class="row">
+              <input id="lookup" inputmode="tel" placeholder="(00) 00000-0000" style="flex:1;min-width:200px">
+              <button class="smallbtn" type="submit">Buscar</button>
+            </div>
+          </form>
+        </div>
+
+        <div id="bookingsFeedback" class="success"></div>
+        <div id="mine"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ÁREA PROFISSIONAL (#/profissionais e #/profissional) -->
+  <section id="proPage" class="hidden">
+    <div class="row">
+      <div>
+        <div class="eyebrow">Área profissional</div>
+        <h1>Painel do barbeiro.</h1>
+      </div>
+      <button class="arrow-btn" type="button" onclick="goTo('')" aria-label="Voltar" title="Voltar">←</button>
+    </div>
+
+    <div class="loginbox card" id="login">
+      <h2>Entrar na área profissional</h2>
+      <form id="loginForm" onsubmit="event.preventDefault();login();">
+        <label for="password">Senha de demonstração</label>
+        <input type="password" id="password" placeholder="Digite 1234" autocomplete="current-password">
+        <button class="primary" type="submit">Entrar</button>
+        <div id="loginError" class="error"></div>
+      </form>
+      <p class="warning">Demonstração: senha 1234.</p>
+    </div>
+
+    <div class="hidden" id="dashboard">
+      <div class="tabs">
+        <button class="tabbtn active" id="tabAgenda" type="button" onclick="switchTab('agenda')">Agenda</button>
+        <button class="tabbtn" id="tabConfig" type="button" onclick="switchTab('config')">Configurações</button>
+        <button class="smallbtn" type="button" onclick="logout()" style="margin-left:auto">Sair</button>
+      </div>
+
+      <div class="card" id="panelAgenda">
+        <div class="row">
+          <h2 style="margin:0">Agenda da barbearia</h2>
+          <button class="smallbtn" type="button" onclick="renderAll()">Atualizar</button>
+        </div>
+        <div id="allBookings"></div>
+      </div>
+
+      <div class="card hidden" id="panelConfig">
+        <h2>Personalizar barbearia</h2>
+        <label for="cfgName">Nome da barbearia</label>
+        <input id="cfgName" placeholder="Ex: Barbearia Imperial">
+
+        <label for="cfgPhotoFile">Foto da barbearia (arquivo)</label>
+        <input type="file" id="cfgPhotoFile" accept="image/*" onchange="handlePhoto(this)">
+        <div class="row" style="margin-top:8px">
+          <input id="cfgPhotoUrl" placeholder="Ou URL da foto" style="flex:1;min-width:200px">
+          <button class="smallbtn" type="button" onclick="removePhoto()">Remover foto</button>
+        </div>
+
+        <label for="cfgAddress">Endereço</label>
+        <input id="cfgAddress" placeholder="Rua Exemplo, 123 - Centro">
+        <label for="cfgMaps">Link do Google Maps</label>
+        <input id="cfgMaps" placeholder="https://maps.google.com/?q=...">
+
+        <label for="cfgInterval">Intervalo entre atendimentos (minutos)</label>
+        <select id="cfgInterval">
+          <option value="30">30 min</option>
+          <option value="45">45 min</option>
+          <option value="60">60 min</option>
+        </select>
+
+        <label>Horários por dia da semana (Manhã, Tarde e Noite)</label>
+        <p class="note" style="margin-top:0">Ative os dias e turnos que você atende. Para pausa de almoço, deixe Manhã até 12:00 e Tarde a partir das 14:00.</p>
+        <div id="cfgSchedule"></div>
+
+        <label>Serviços e preços (R$)</label>
+        <div id="cfgServices"></div>
+        <button class="smallbtn" type="button" onclick="addServiceRow()">+ Adicionar serviço</button>
+
+        <button class="primary" type="button" onclick="saveConfig()">Salvar alterações</button>
+        <div id="cfgMsg" class="success"></div>
+
+        <div style="margin-top:26px;padding-top:18px;border-top:1px solid var(--line)">
+          <h2 style="font-size:16px;margin-bottom:8px;color:var(--red)">Zona de perigo</h2>
+          <p class="note" style="margin:0 0 12px">Apaga todos os agendamentos, configurações e o WhatsApp salvo neste navegador.</p>
+          <button class="dangerbtn" type="button" id="resetStep1" onclick="askReset()">Resetar dados</button>
+          <div id="resetConfirm" class="hidden" style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+            <span class="note" style="color:#f5b5bc;margin:0">Tem certeza? Essa ação não pode ser desfeita.</span>
+            <button class="dangerbtn" type="button" onclick="confirmReset()">Sim, apagar tudo</button>
+            <button class="smallbtn" type="button" onclick="cancelReset()">Cancelar</button>
+          </div>
+          <div id="resetMsg" class="success"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+// Chaves de armazenamento local e de sessão
+const BOOK_KEY = "barberAgendaBookings_v6";
+const CFG_KEY = "barberAgendaConfig_v3";
+const AUTH_KEY = "barberAgendaAuth_v1";
+const CLIENT_PHONE_KEY = "barberAgendaClientPhone_v1";
+
+const DAY_NAMES = ["Dom","Seg","Ter","Qua","Qui","Sex","Sáb"];
+const DAY_FULL = ["Domingo","Segunda","Terça","Quarta","Quinta","Sexta","Sábado"];
+const SHIFTS = [
+  { key: "morning", label: "Manhã" },
+  { key: "afternoon", label: "Tarde" },
+  { key: "night", label: "Noite" }
+];
+
+// Grade padrão por dia da semana (Seg-Sex: 09-12 / 14-18, Sáb: 09-12 / 14-17, Dom: fechado)
+function makeDefaultSchedule(){
+  const sch = {};
+  for (let d = 0; d <= 6; d++) {
+    const isOpen = d >= 1 && d <= 6;
+    const isSat = d === 6;
+    sch[d] = {
+      open: isOpen,
+      morning: { enabled: isOpen, start: "09:00", end: "12:00" },
+      afternoon: { enabled: isOpen, start: "14:00", end: isSat ? "17:00" : "18:00" },
+      night: { enabled: false, start: "18:00", end: "21:00" }
+    };
+  }
+  return sch;
+}
+
+const DEFAULT_CFG = {
+  name: "BarberAgenda",
+  photo: "",
+  address: "",
+  mapsUrl: "",
+  interval: 60,
+  schedule: makeDefaultSchedule(),
+  services: [
+    { name: "Corte masculino", price: 35 },
+    { name: "Corte + barba", price: 50 },
+    { name: "Barba", price: 20 }
+  ]
+};
+
+const $ = id => document.getElementById(id);
+
+function escapeHtml(text){
+  const div = document.createElement("div");
+  div.textContent = String(text ?? "");
+  return div.innerHTML;
+}
+function formatBRL(v){
+  return `R$ ${Number(v || 0).toFixed(2).replace(".",",")}`;
+}
+function toMin(hhmm){
+  const [h,m] = (hhmm || "00:00").split(":").map(Number);
+  return (h || 0) * 60 + (m || 0);
+}
+function minToHHMM(min){
+  return `${String(Math.floor(min / 60)).padStart(2,"0")}:${String(min % 60).padStart(2,"0")}`;
+}
+function getPeriodLabel(hhmm){
+  const m = toMin(hhmm);
+  if (m < 720) return "Manhã";
+  if (m < 1080) return "Tarde";
+  return "Noite";
+}
+
+function loadCfg(){
+  try {
+    const raw = JSON.parse(localStorage.getItem(CFG_KEY) || "{}");
+    const defSch = makeDefaultSchedule();
+    const mergedSch = {};
+    for (let d = 0; d <= 6; d++) {
+      const r = raw.schedule && raw.schedule[d] ? raw.schedule[d] : {};
+      mergedSch[d] = {
+        open: typeof r.open === "boolean" ? r.open : defSch[d].open,
+        morning: { ...defSch[d].morning, ...(r.morning || {}) },
+        afternoon: { ...defSch[d].afternoon, ...(r.afternoon || {}) },
+        night: { ...defSch[d].night, ...(r.night || {}) }
+      };
+    }
+    return {
+      ...DEFAULT_CFG,
+      ...raw,
+      schedule: mergedSch,
+      services: Array.isArray(raw.services) && raw.services.length ? raw.services : DEFAULT_CFG.services
+    };
+  } catch {
+    return { ...DEFAULT_CFG, schedule: makeDefaultSchedule() };
+  }
+}
+function saveCfgStore(c){ localStorage.setItem(CFG_KEY, JSON.stringify(c)); }
+function allBookings(){
+  try { return JSON.parse(localStorage.getItem(BOOK_KEY) || "[]"); }
+  catch { return []; }
+}
+function saveBookings(a){ localStorage.setItem(BOOK_KEY, JSON.stringify(a)); }
+
+function showMsg(id, text){
+  const el = $(id);
+  el.textContent = text;
+  el.style.display = "block";
+}
+function hideMsg(id){
+  const el = $(id);
+  el.textContent = "";
+  el.style.display = "none";
+}
+
+function buildSlotsByPeriod(cfg, dayIndex){
+  const dayCfg = cfg.schedule[dayIndex];
+  const out = { morning: [], afternoon: [], night: [] };
+  if (!dayCfg || !dayCfg.open) return out;
+  const step = Math.max(15, Number(cfg.interval) || 60);
+  SHIFTS.forEach(sh => {
+    const seg = dayCfg[sh.key];
+    if (!seg || !seg.enabled || !seg.start || !seg.end) return;
+    const s = toMin(seg.start), e = toMin(seg.end);
+    for (let cur = s; cur < e; cur += step) {
+      out[sh.key].push(minToHHMM(cur));
+    }
+  });
+  return out;
+}
+
+function formatDaySummary(dayCfg){
+  if (!dayCfg || !dayCfg.open) return "Fechado";
+  const parts = [];
+  SHIFTS.forEach(sh => {
+    const seg = dayCfg[sh.key];
+    if (seg && seg.enabled && seg.start && seg.end && toMin(seg.start) < toMin(seg.end)) {
+      parts.push(`${sh.label}: ${seg.start}–${seg.end}`);
+    }
+  });
+  return parts.length ? parts.join(" · ") : "Sem horários";
+}
+
+function updateConfirmText(){
+  const raw = $("phone").value.trim();
+  $("confirmPhoneText").textContent = raw
+    ? `Confirmo que meu número ${raw} está correto e estou ciente de que a barbearia não se responsabiliza por informações digitadas incorretamente.`
+    : "Confirmo que meu número está correto e estou ciente de que a barbearia não se responsabiliza por informações digitadas incorretamente.";
+}
+
+function applyConfig(){
+  const cfg = loadCfg();
+  document.title = cfg.name;
+  const logoClean = cfg.name.toUpperCase().replace(/\s+/g,"");
+  $("logoLink").innerHTML = logoClean === "BARBERAGENDA"
+    ? 'BARBER<span>AGENDA</span>'
+    : `${escapeHtml(cfg.name.toUpperCase())}<span>.</span>`;
+
+  $("homeTitle").textContent = `Bem-vindo à ${cfg.name}.`;
+  $("homeAddress").textContent = cfg.address
+    ? `${cfg.address} — Escolha a área para continuar.`
+    : "Escolha a área para continuar.";
+
+  if (cfg.photo) {
+    $("shopBanner").src = cfg.photo;
+    $("shopBanner").classList.remove("hidden");
+  } else {
+    $("shopBanner").removeAttribute("src");
+    $("shopBanner").classList.add("hidden");
+  }
+
+  $("service").innerHTML = "";
+  $("servicesList").innerHTML = "";
+  cfg.services.forEach(s => {
+    const opt = document.createElement("option");
+    opt.value = `${s.name}|${s.price}`;
+    opt.textContent = `${s.name} — ${formatBRL(s.price)}`;
+    $("service").append(opt);
+
+    const row = document.createElement("div");
+    row.className = "service";
+    row.innerHTML = `<span>${escapeHtml(s.name)}</span><span class="price">${formatBRL(s.price)}</span>`;
+    $("servicesList").append(row);
+  });
+
+  const hoursBox = $("hoursText");
+  hoursBox.innerHTML = "";
+  [1,2,3,4,5,6,0].forEach(d => {
+    const item = document.createElement("div");
+    item.className = "hours-item";
+    item.innerHTML = `<span class="hours-day">${DAY_NAMES[d]}</span><span class="hours-val">${escapeHtml(formatDaySummary(cfg.schedule[d]))}</span>`;
+    hoursBox.append(item);
+  });
+
+  if (cfg.mapsUrl || cfg.address) {
+    $("mapBox").classList.remove("hidden");
+    $("mapAddressText").textContent = cfg.address || "Localização no mapa";
+    $("mapLink").href = cfg.mapsUrl || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(cfg.address)}`;
+  } else {
+    $("mapBox").classList.add("hidden");
+  }
+
+  const savedRaw = localStorage.getItem(CLIENT_PHONE_KEY + "_raw") || "";
+  if (savedRaw && !$("phone").value) {
+    $("phone").value = savedRaw;
+  }
+  updateConfirmText();
+  refreshSlots();
+}
+
+const today = new Date();
+const localToday = new Date(today.getTime() - today.getTimezoneOffset()*60000).toISOString().slice(0,10);
+$("date").min = localToday;
+$("date").value = localToday;
+
+function selectSlot(hhmm, btn){
+  $("time").value = hhmm;
+  document.querySelectorAll("#slotContainer .slot-btn").forEach(b => b.classList.remove("active"));
+  if (btn) btn.classList.add("active");
+  hideMsg("formError");
+}
+
+function refreshSlots(){
+  const cfg = loadCfg();
+  const date = $("date").value;
+  const box = $("slotContainer");
+  box.innerHTML = "";
+  $("time").value = "";
+  if (!date) return;
+
+  const day = new Date(date + "T12:00:00").getDay();
+  const dayCfg = cfg.schedule[day];
+  if (!dayCfg || !dayCfg.open) {
+    box.innerHTML = '<div class="note">Fechado neste dia. Escolha outra data.</div>';
+    return;
+  }
+
+  const used = allBookings().filter(b => b.date === date).map(b => b.time);
+  const byPeriod = buildSlotsByPeriod(cfg, day);
+  let totalFree = 0;
+
+  SHIFTS.forEach(sh => {
+    const free = (byPeriod[sh.key] || []).filter(t => !used.includes(t));
+    if (!free.length) return;
+    totalFree += free.length;
+
+    const grp = document.createElement("div");
+    grp.className = "period-group";
+    grp.innerHTML = `<div class="period-label">${sh.label}</div>`;
+    const grid = document.createElement("div");
+    grid.className = "slot-grid";
+    free.forEach(t => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "slot-btn";
+      btn.textContent = t;
+      btn.onclick = () => selectSlot(t, btn);
+      grid.append(btn);
+    });
+    grp.append(grid);
+    box.append(grp);
+  });
+
+  if (!totalFree) {
+    box.innerHTML = '<div class="note">Sem horários livres nesta data.</div>';
+  }
+}
+$("date").addEventListener("change", refreshSlots);
+
+// Links diretos por hash com fallback para cópia
+function baseUrl(){
+  return location.href.split("#")[0].split("?")[0];
+}
+function updateLinks(){
+  const base = baseUrl();
+  if ($("linkClient")) $("linkClient").value = `${base}#/cliente`;
+  if ($("linkPro")) $("linkPro").value = `${base}#/profissionais`;
+}
+function copyShare(inputId, fbId){
+  const el = $(inputId);
+  if (!el) return;
+  el.focus();
+  el.select();
+  const fb = $(fbId);
+  const done = msg => {
+    if (!fb) return;
+    fb.textContent = msg;
+    setTimeout(() => { if (fb.textContent === msg) fb.textContent = ""; }, 2600);
+  };
+  try {
+    if (document.execCommand("copy")) {
+      done("Link copiado!");
+      return;
+    }
+  } catch {}
+  if (navigator.clipboard && window.isSecureContext) {
+    navigator.clipboard.writeText(el.value)
+      .then(() => done("Link copiado!"))
+      .catch(() => done("Selecione o link e copie manualmente."));
+  } else {
+    done("Selecione o link e copie manualmente.");
+  }
+}
+
+// Roteamento estritamente baseado em hash
+function currentArea(){
+  const h = location.hash.toLowerCase();
+  if (h.includes("profissiona")) return "pro";
+  if (h.includes("agendamentos")) return "agendamentos";
+  if (h.includes("cliente")) return "client";
+  return "home";
+}
+function getAuth(){
+  try { return sessionStorage.getItem(AUTH_KEY) === "1"; }
+  catch { return window.__proAuthed === true; }
+}
+function setAuth(v){
+  window.__proAuthed = v;
+  try {
+    if (v) sessionStorage.setItem(AUTH_KEY, "1");
+    else sessionStorage.removeItem(AUTH_KEY);
+  } catch {}
+}
+function goTo(area){
+  const clean = String(area || "").replace(/^#?\/?/, "");
+  const nextHash = clean ? `#/${clean}` : "#/";
+  if (location.hash !== nextHash) {
+    location.hash = nextHash;
+  }
+  route();
+}
+function switchClientTab(tab){
+  const isMine = tab === "mine";
+  $("tabClientBook").classList.toggle("active", !isMine);
+  $("tabClientMine").classList.toggle("active", isMine);
+  $("clientPanelBook").classList.toggle("hidden", isMine);
+  $("clientPanelMine").classList.toggle("hidden", !isMine);
+  $("clientTitle").textContent = isMine ? "Meus agendamentos." : "Agende seu corte.";
+  if (isMine) {
+    hideMsg("bookingsFeedback");
+    renderMyBookings();
+  }
+}
+function syncProAuth(){
+  const authed = getAuth();
+  $("login").classList.toggle("hidden", authed);
+  $("dashboard").classList.toggle("hidden", !authed);
+  if (authed) {
+    loadConfigForm();
+    renderAll();
+  }
+}
+function route(){
+  const area = currentArea();
+  const isClient = area === "client" || area === "agendamentos";
+  $("homePage").classList.toggle("hidden", area !== "home");
+  $("clientPage").classList.toggle("hidden", !isClient);
+  $("proPage").classList.toggle("hidden", area !== "pro");
+  if (area === "agendamentos") switchClientTab("mine");
+  else if (area === "client") switchClientTab("book");
+  if (area === "pro") syncProAuth();
+  updateLinks();
+}
+window.addEventListener("hashchange", route);
+
+// Novo agendamento
+$("form").addEventListener("submit", e => {
+  e.preventDefault();
+  hideMsg("success");
+  hideMsg("formError");
+  $("goBookingsWrap").classList.add("hidden");
+
+  const [service, price] = $("service").value.split("|");
+  const date = $("date").value;
+  const time = $("time").value;
+  const name = $("name").value.trim();
+  const phoneRaw = $("phone").value.trim();
+  const phoneDigits = phoneRaw.replace(/\D/g,"");
+
+  if (!phoneDigits) {
+    showMsg("formError", "Informe um número de WhatsApp válido.");
+    $("phone").focus();
+    return;
+  }
+  if (!time) {
+    showMsg("formError", "Escolha um horário disponível acima.");
+    return;
+  }
+  if (!$("confirmPhone").checked) {
+    showMsg("formError", "Marque a confirmação de que seu número de WhatsApp está correto antes de continuar.");
+    $("confirmPhone").focus();
+    return;
+  }
+
+  const list = allBookings();
+  if (list.some(b => b.date === date && b.time === time)) {
+    showMsg("formError", "Esse horário acabou de ser reservado. Escolha outro.");
+    refreshSlots();
+    return;
+  }
+
+  list.push({
+    id: Date.now(),
+    name,
+    phone: phoneRaw,
+    service,
+    price: Number(price) || 0,
+    date,
+    time
+  });
+  saveBookings(list);
+  localStorage.setItem(CLIENT_PHONE_KEY, phoneDigits);
+  localStorage.setItem(CLIENT_PHONE_KEY + "_raw", phoneRaw);
+
+  showMsg("success", "Agendamento realizado! O horário agora está bloqueado para outros clientes.");
+  $("goBookingsWrap").classList.remove("hidden");
+  e.target.reset();
+  $("phone").value = phoneRaw;
+  $("date").value = localToday;
+  updateConfirmText();
+  applyConfig();
+});
+
+// Meus agendamentos
+function toggleOtherPhone(){
+  $("otherPhoneBox").classList.toggle("hidden");
+  if (!$("otherPhoneBox").classList.contains("hidden")) $("lookup").focus();
+}
+function lookupCustomPhone(){
+  const q = $("lookup").value.replace(/\D/g,"");
+  renderMyBookings(q);
+}
+function cancelBooking(id){
+  const next = allBookings().filter(b => Number(b.id) !== Number(id));
+  saveBookings(next);
+  showMsg("bookingsFeedback", "Agendamento cancelado! O horário já está livre novamente.");
+  refreshSlots();
+  renderMyBookings();
+}
+function renderMyBookings(overrideDigits){
+  const cfg = loadCfg();
+  const savedDigits = localStorage.getItem(CLIENT_PHONE_KEY) || "";
+  const savedRaw = localStorage.getItem(CLIENT_PHONE_KEY + "_raw") || "";
+  const q = typeof overrideDigits === "string" ? overrideDigits : savedDigits;
+  const info = $("savedPhoneInfo");
+  const target = $("mine");
+  target.innerHTML = "";
+
+  if (!q) {
+    info.textContent = "Você ainda não tem um número salvo neste navegador.";
+    $("otherPhoneBox").classList.remove("hidden");
+    target.innerHTML = '<div class="empty">Agende um horário ou digite seu WhatsApp acima para consultar.</div>';
+    return;
+  }
+
+  info.textContent = typeof overrideDigits === "string"
+    ? "Exibindo agendamentos para o número consultado."
+    : `Carregado automaticamente para ${savedRaw || q}.`;
+
+  const mine = allBookings()
+    .filter(b => String(b.phone || "").replace(/\D/g,"") === q)
+    .sort((a,b) => (a.date+a.time).localeCompare(b.date+b.time));
+
+  if (!mine.length) {
+    target.innerHTML = '<div class="empty">Nenhum agendamento encontrado para este WhatsApp.</div>';
+    return;
+  }
+
+  const mapHref = cfg.mapsUrl || (cfg.address ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(cfg.address)}` : "");
+  mine.forEach(b => {
+    const card = document.createElement("div");
+    card.className = "apt-card";
+    const dateBR = String(b.date || "").split("-").reverse().join("/");
+    const period = getPeriodLabel(b.time);
+    const thumb = cfg.photo ? `<img class="apt-thumb" src="${escapeHtml(cfg.photo)}" alt="${escapeHtml(cfg.name)}">` : "";
+    const mapBtn = mapHref ? `<a class="smallbtn navlink" style="padding:9px 13px;font-size:13px" href="${escapeHtml(mapHref)}" target="_blank" rel="noopener">Ver no Maps</a>` : "";
+
+    card.innerHTML = `
+      <div class="apt-top">
+        ${thumb}
+        <div style="flex:1">
+          <strong>${escapeHtml(cfg.name)}</strong>
+          <div class="note" style="margin-top:2px">${escapeHtml(cfg.address || "Endereço não informado")}</div>
+        </div>
+        <span class="pill">Marcado</span>
+      </div>
+      <div class="apt-grid">
+        <div class="apt-field">
+          <div class="apt-label">Serviço</div>
+          <div class="apt-value">${escapeHtml(b.service)}</div>
+        </div>
+        <div class="apt-field">
+          <div class="apt-label">Valor</div>
+          <div class="apt-value gold">${formatBRL(b.price)}</div>
+        </div>
+        <div class="apt-field">
+          <div class="apt-label">Data</div>
+          <div class="apt-value">${escapeHtml(dateBR)}</div>
+        </div>
+        <div class="apt-field">
+          <div class="apt-label">Horário</div>
+          <div class="apt-value">${escapeHtml(b.time)} (${period})</div>
+        </div>
+        <div class="apt-field">
+          <div class="apt-label">Cliente</div>
+          <div class="apt-value">${escapeHtml(b.name)}</div>
+        </div>
+        <div class="apt-field">
+          <div class="apt-label">WhatsApp</div>
+          <div class="apt-value">${escapeHtml(b.phone)}</div>
+        </div>
+      </div>
+      <div class="apt-actions">
+        ${mapBtn}
+        <button class="dangerbtn" type="button" onclick="cancelBooking(${Number(b.id)})">Cancelar horário</button>
+      </div>
+    `;
+    target.append(card);
+  });
+}
+
+// Painel profissional
+function login(){
+  const typed = $("password").value.trim();
+  if (typed !== "1234") {
+    showMsg("loginError", "Senha incorreta. Use 1234 na demonstração.");
+    return;
+  }
+  hideMsg("loginError");
+  setAuth(true);
+  syncProAuth();
+}
+function logout(){
+  setAuth(false);
+  $("password").value = "";
+  hideMsg("loginError");
+  syncProAuth();
+}
+function askReset(){
+  $("resetStep1").classList.add("hidden");
+  $("resetConfirm").classList.remove("hidden");
+}
+function cancelReset(){
+  $("resetConfirm").classList.add("hidden");
+  $("resetStep1").classList.remove("hidden");
+}
+function confirmReset(){
+  try {
+    localStorage.removeItem(BOOK_KEY);
+    localStorage.removeItem("barberAgendaConfig_v2");
+    localStorage.removeItem(CFG_KEY);
+    localStorage.removeItem(CLIENT_PHONE_KEY);
+    localStorage.removeItem(CLIENT_PHONE_KEY + "_raw");
+  } catch {}
+  setAuth(false);
+  cancelReset();
+  applyConfig();
+  loadConfigForm();
+  renderAll();
+  showMsg("resetMsg", "Dados resetados com sucesso! Voltando para a tela inicial...");
+  setTimeout(() => goTo(""), 800);
+}
+function switchTab(tab){
+  $("tabAgenda").classList.toggle("active", tab === "agenda");
+  $("tabConfig").classList.toggle("active", tab === "config");
+  $("panelAgenda").classList.toggle("hidden", tab !== "agenda");
+  $("panelConfig").classList.toggle("hidden", tab !== "config");
+}
+function renderAll(){
+  const list = allBookings().sort((a,b) => (a.date+a.time).localeCompare(b.date+b.time));
+  const box = $("allBookings");
+  box.innerHTML = "";
+  if (!list.length) {
+    box.innerHTML = '<div class="empty">Nenhum agendamento ainda.</div>';
+    return;
+  }
+  list.forEach(b => {
+    const d = document.createElement("div");
+    d.className = "booking";
+    const dateBR = String(b.date || "").split("-").reverse().join("/");
+    d.innerHTML = `
+      <div class="row">
+        <strong>${escapeHtml(b.name)}</strong>
+        <span class="pill">Marcado</span>
+      </div>
+      <div class="meta">
+        ${escapeHtml(b.service)} · ${formatBRL(b.price)} · ${escapeHtml(dateBR)} às ${escapeHtml(b.time)} (${getPeriodLabel(b.time)}) · WhatsApp: ${escapeHtml(b.phone)}
+      </div>
+    `;
+    box.append(d);
+  });
+}
+
+// Configurações da barbearia
+function toggleShiftInputs(chk){
+  const inputs = chk.closest(".shift-box").querySelector(".shift-inputs");
+  if (inputs) inputs.classList.toggle("disabled", !chk.checked);
+}
+function toggleDayBody(chk){
+  const grid = chk.closest(".schedule-day").querySelector(".shifts-grid");
+  if (grid) grid.classList.toggle("hidden", !chk.checked);
+}
+function loadConfigForm(){
+  const cfg = loadCfg();
+  $("cfgName").value = cfg.name || "";
+  $("cfgPhotoUrl").value = (cfg.photo || "").startsWith("data:") ? "" : (cfg.photo || "");
+  $("cfgAddress").value = cfg.address || "";
+  $("cfgMaps").value = cfg.mapsUrl || "";
+  $("cfgInterval").value = String(cfg.interval || 60);
+
+  const schBox = $("cfgSchedule");
+  schBox.innerHTML = "";
+  [1,2,3,4,5,6,0].forEach(d => {
+    const dayCfg = cfg.schedule[d];
+    const card = document.createElement("div");
+    card.className = "schedule-day";
+    card.dataset.day = String(d);
+
+    const shiftsHtml = SHIFTS.map(sh => {
+      const seg = dayCfg[sh.key];
+      return `
+        <div class="shift-box" data-shift="${sh.key}">
+          <label class="shift-title">
+            <input type="checkbox" ${seg.enabled ? "checked" : ""} onchange="toggleShiftInputs(this)">
+            ${sh.label}
+          </label>
+          <div class="shift-inputs ${seg.enabled ? "" : "disabled"}">
+            <input type="time" data-role="start" value="${escapeHtml(seg.start || "")}">
+            <input type="time" data-role="end" value="${escapeHtml(seg.end || "")}">
+          </div>
+        </div>
+      `;
+    }).join("");
+
+    card.innerHTML = `
+      <div class="schedule-day-head">
+        <label class="day-toggle">
+          <input type="checkbox" data-role="open" ${dayCfg.open ? "checked" : ""} onchange="toggleDayBody(this)">
+          ${DAY_FULL[d]}
+        </label>
+      </div>
+      <div class="shifts-grid ${dayCfg.open ? "" : "hidden"}">
+        ${shiftsHtml}
+      </div>
+    `;
+    schBox.append(card);
+  });
+
+  $("cfgServices").innerHTML = "";
+  cfg.services.forEach(s => addServiceRow(s.name, s.price));
+}
+function addServiceRow(name = "", price = ""){
+  const row = document.createElement("div");
+  row.className = "svc-row";
+  row.innerHTML = `
+    <input placeholder="Serviço" value="${escapeHtml(name)}">
+    <input type="number" min="0" step="1" placeholder="R$" value="${escapeHtml(price)}">
+    <button class="smallbtn" type="button" onclick="this.parentElement.remove()">✕</button>
+  `;
+  $("cfgServices").append(row);
+}
+function removePhoto(){
+  const cfg = loadCfg();
+  cfg.photo = "";
+  $("cfgPhotoUrl").value = "";
+  $("cfgPhotoFile").value = "";
+  saveCfgStore(cfg);
+  applyConfig();
+}
+function handlePhoto(input){
+  const file = input.files && input.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    const img = new Image();
+    img.onload = () => {
+      const maxW = 800;
+      const scale = Math.min(1, maxW / img.width);
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.round(img.width * scale);
+      canvas.height = Math.round(img.height * scale);
+      canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+      const cfg = loadCfg();
+      cfg.photo = canvas.toDataURL("image/jpeg", 0.75);
+      saveCfgStore(cfg);
+      applyConfig();
+    };
+    img.src = reader.result;
+  };
+  reader.readAsDataURL(file);
+}
+function saveConfig(){
+  const schedule = {};
+  document.querySelectorAll("#cfgSchedule .schedule-day").forEach(card => {
+    const d = Number(card.dataset.day);
+    const open = card.querySelector('input[data-role="open"]').checked;
+    schedule[d] = { open };
+    SHIFTS.forEach(sh => {
+      const box = card.querySelector(`.shift-box[data-shift="${sh.key}"]`);
+      const enabled = box.querySelector('input[type="checkbox"]').checked;
+      const start = box.querySelector('input[data-role="start"]').value;
+      const end = box.querySelector('input[data-role="end"]').value;
+      schedule[d][sh.key] = { enabled, start, end };
+    });
+  });
+
+  const services = [...$("cfgServices").querySelectorAll(".svc-row")].map(r => {
+    const [n, p] = r.querySelectorAll("input");
+    return { name: n.value.trim(), price: Number(p.value) || 0 };
+  }).filter(s => s.name);
+
+  const current = loadCfg();
+  const urlVal = $("cfgPhotoUrl").value.trim();
+  const next = {
+    name: $("cfgName").value.trim() || "BarberAgenda",
+    photo: urlVal || current.photo,
+    address: $("cfgAddress").value.trim(),
+    mapsUrl: $("cfgMaps").value.trim(),
+    interval: Number($("cfgInterval").value) || 60,
+    schedule,
+    services: services.length ? services : DEFAULT_CFG.services
+  };
+  saveCfgStore(next);
+  applyConfig();
+  showMsg("cfgMsg", "Configurações salvas!");
+}
+
+applyConfig();
+route();
+</script>
+</body>
+</html>
