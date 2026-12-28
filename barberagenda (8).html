@@ -1,0 +1,952 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BARBERAGENDA - Agenda por Dia da Semana</title>
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Fonte Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+          colors: {
+            bgBase: '#111317',
+            bgCard: '#1a1d24',
+            bgInput: '#14171c',
+            borderSubtle: '#2a2f3a',
+            gold: '#e5b84b',
+            goldHover: '#f0c75e',
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    body {
+      background-color: #111317;
+      color: #f3f4f6;
+      font-family: 'Inter', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* Estilo customizado para inputs de hora e data no modo escuro */
+    input[type="time"]::-webkit-calendar-picker-indicator,
+    input[type="date"]::-webkit-calendar-picker-indicator {
+      filter: invert(0.75) sepia(0.3) saturate(2) hue-rotate(10deg);
+      cursor: pointer;
+    }
+
+    /* Checkbox customizado dourado */
+    .gold-checkbox:checked {
+      background-color: #e5b84b;
+      border-color: #e5b84b;
+      background-image: url("data:image/svg+xml,%3csvg viewBox='0 0 16 16' fill='%23111317' xmlns='http://www.w3.org/2000/svg'%3e%3cpath d='M12.207 4.793a1 1 0 010 1.414l-5 5a1 1 0 01-1.414 0l-2-2a1 1 0 011.414-1.414L6.5 9.086l4.293-4.293a1 1 0 011.414 0z'/%3e%3c/svg%3e");
+      background-size: 100% 100%;
+      background-position: center;
+      background-repeat: no-repeat;
+    }
+
+    /* Animação suave para toast */
+    @keyframes slideUp {
+      from { transform: translate(-50%, 20px); opacity: 0; }
+      to { transform: translate(-50%, 0); opacity: 1; }
+    }
+    .toast-animate {
+      animation: slideUp 0.25s ease-out forwards;
+    }
+
+    /* Scrollbar discreta nas abas de dias no mobile */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-bgBase text-gray-100">
+
+  <!-- Cabeçalho fixo no topo -->
+  <header class="sticky top-0 z-30 bg-bgBase/95 backdrop-blur border-b border-borderSubtle">
+    <div class="max-w-md mx-auto px-4 py-3">
+      <div class="flex items-center justify-between mb-3">
+        <h1 class="text-xl font-extrabold tracking-tight">
+          <span class="text-white">BARBER</span><span class="text-gold">AGENDA</span>
+        </h1>
+        <span class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-bgCard border border-borderSubtle text-gray-400">
+          v2.0 por dia
+        </span>
+      </div>
+
+      <!-- Abas principais: Painel e Ver Área do Cliente -->
+      <div class="flex gap-2">
+        <button
+          id="tab-admin"
+          type="button"
+          class="flex-1 py-2.5 px-3 rounded-xl text-sm font-semibold transition-all duration-150 bg-gold text-bgBase shadow-sm"
+        >
+          Painel
+        </button>
+        <button
+          id="tab-client"
+          type="button"
+          class="flex-1 py-2.5 px-3 rounded-xl text-sm font-semibold transition-all duration-150 bg-bgCard text-gray-200 border border-borderSubtle hover:border-gold/50"
+        >
+          Ver Área do Cliente
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Conteúdo Principal -->
+  <main class="flex-1 w-full max-w-md mx-auto px-4 py-5 space-y-4">
+
+    <!-- ======================== -->
+    <!-- SEÇÃO: PAINEL (CONFIGS)  -->
+    <!-- ======================== -->
+    <section id="view-admin" class="space-y-4">
+
+      <!-- Card: Horários por dia da semana -->
+      <div class="bg-bgCard border border-borderSubtle rounded-2xl p-4 shadow-lg space-y-4">
+        <div>
+          <h2 class="text-base font-bold text-white">Horários por dia da semana</h2>
+          <p class="text-xs text-gray-400 mt-0.5">
+            Toque em um dia para definir horários, turnos e intervalos específicos.
+          </p>
+        </div>
+
+        <!-- Seletor de dias (Seg a Dom) -->
+        <div id="day-tabs" class="grid grid-cols-7 gap-1.5" role="tablist" aria-label="Dias da semana">
+          <!-- Gerado via JS -->
+        </div>
+
+        <!-- Card interno com a configuração do dia selecionado -->
+        <div class="bg-bgInput border border-borderSubtle rounded-xl p-3.5 space-y-4">
+          <div class="flex items-center justify-between gap-2 pb-3 border-b border-borderSubtle">
+            <div>
+              <span id="selected-day-title" class="text-sm font-bold text-white">Segunda-feira</span>
+              <p id="selected-day-badge" class="text-[11px] text-emerald-400 font-medium">Aberto</p>
+            </div>
+
+            <!-- Toggle Aberto neste dia -->
+            <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+              <span class="text-xs text-gray-300 font-medium">Aberto neste dia</span>
+              <div class="relative">
+                <input id="day-enabled-toggle" type="checkbox" class="sr-only peer" />
+                <div class="w-11 h-6 bg-gray-700 rounded-full peer peer-checked:bg-gold transition-colors"></div>
+                <div class="w-4 h-4 bg-white rounded-full absolute top-1 left-1 peer-checked:translate-x-5 transition-transform shadow"></div>
+              </div>
+            </label>
+          </div>
+
+          <!-- Campos de horário (ficam esmaecidos se o dia estiver fechado) -->
+          <div id="day-fields-container" class="space-y-4 transition-opacity">
+            <!-- Turnos disponíveis -->
+            <div>
+              <label class="block text-xs font-medium text-gray-300 mb-2">Turnos disponíveis</label>
+              <div class="flex flex-wrap gap-2">
+                <label class="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-bgCard border border-borderSubtle cursor-pointer hover:border-gold/50 transition-colors">
+                  <input type="checkbox" id="shift-morning" class="gold-checkbox appearance-none w-4 h-4 rounded border border-gray-500 bg-transparent cursor-pointer" />
+                  <span class="text-xs font-medium text-gray-200">Manhã</span>
+                </label>
+                <label class="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-bgCard border border-borderSubtle cursor-pointer hover:border-gold/50 transition-colors">
+                  <input type="checkbox" id="shift-afternoon" class="gold-checkbox appearance-none w-4 h-4 rounded border border-gray-500 bg-transparent cursor-pointer" />
+                  <span class="text-xs font-medium text-gray-200">Tarde</span>
+                </label>
+                <label class="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-bgCard border border-borderSubtle cursor-pointer hover:border-gold/50 transition-colors">
+                  <input type="checkbox" id="shift-night" class="gold-checkbox appearance-none w-4 h-4 rounded border border-gray-500 bg-transparent cursor-pointer" />
+                  <span class="text-xs font-medium text-gray-200">Noite</span>
+                </label>
+              </div>
+              <p class="text-[11px] text-gray-500 mt-1.5">
+                Manhã: até 11:59 • Tarde: 12:00–17:59 • Noite: a partir de 18:00
+              </p>
+            </div>
+
+            <!-- Abre às / Fecha às -->
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label for="day-open" class="block text-xs font-medium text-gray-300 mb-1.5">Abre às</label>
+                <input
+                  id="day-open"
+                  type="time"
+                  class="w-full px-3 py-2.5 rounded-xl bg-bgCard border border-borderSubtle text-sm text-white focus:outline-none focus:border-gold transition-colors"
+                />
+              </div>
+              <div>
+                <label for="day-close" class="block text-xs font-medium text-gray-300 mb-1.5">Fecha às</label>
+                <input
+                  id="day-close"
+                  type="time"
+                  class="w-full px-3 py-2.5 rounded-xl bg-bgCard border border-borderSubtle text-sm text-white focus:outline-none focus:border-gold transition-colors"
+                />
+              </div>
+            </div>
+
+            <!-- Intervalo entre horários -->
+            <div>
+              <label for="day-interval" class="block text-xs font-medium text-gray-300 mb-1.5">Intervalo entre horários (min)</label>
+              <select
+                id="day-interval"
+                class="w-full px-3 py-2.5 rounded-xl bg-bgCard border border-borderSubtle text-sm text-white focus:outline-none focus:border-gold transition-colors"
+              >
+                <option value="15">15 min</option>
+                <option value="20">20 min</option>
+                <option value="30">30 min</option>
+                <option value="45">45 min</option>
+                <option value="60">60 min</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Atalhos rápidos de cópia -->
+          <div class="pt-2 border-t border-borderSubtle grid grid-cols-2 gap-2">
+            <button
+              id="btn-copy-weekdays"
+              type="button"
+              class="py-2 px-2.5 rounded-xl text-xs font-medium bg-bgCard border border-borderSubtle text-gray-200 hover:border-gold/60 active:scale-[0.98] transition-all"
+            >
+              Copiar p/ dias úteis (Seg–Sex)
+            </button>
+            <button
+              id="btn-copy-all"
+              type="button"
+              class="py-2 px-2.5 rounded-xl text-xs font-medium bg-bgCard border border-borderSubtle text-gray-200 hover:border-gold/60 active:scale-[0.98] transition-all"
+            >
+              Copiar para todos
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Card: Barbeiros e Salvar -->
+      <div class="bg-bgCard border border-borderSubtle rounded-2xl p-4 shadow-lg space-y-4">
+        <div>
+          <label for="barbers-input" class="block text-xs font-medium text-gray-300 mb-1.5">
+            Barbeiros (separados por vírgula)
+          </label>
+          <input
+            id="barbers-input"
+            type="text"
+            placeholder="Barbeiro Principal"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-bgInput border border-borderSubtle text-sm text-white placeholder-gray-500 focus:outline-none focus:border-gold transition-colors"
+          />
+        </div>
+
+        <button
+          id="btn-save-config"
+          type="button"
+          class="w-full py-3 px-4 rounded-xl bg-gold hover:bg-goldHover text-bgBase font-bold text-sm shadow-md active:scale-[0.99] transition-all"
+        >
+          Salvar configurações
+        </button>
+      </div>
+
+      <!-- Card: Resumo da Semana -->
+      <div class="bg-bgCard border border-borderSubtle rounded-2xl p-4 shadow-lg space-y-2.5">
+        <h3 class="text-sm font-bold text-white">Resumo da semana</h3>
+        <div id="week-summary" class="space-y-1.5 text-xs">
+          <!-- Gerado via JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================== -->
+    <!-- SEÇÃO: ÁREA DO CLIENTE   -->
+    <!-- ======================== -->
+    <section id="view-client" class="hidden space-y-4">
+
+      <div class="bg-bgCard border border-borderSubtle rounded-2xl p-4 shadow-lg space-y-4">
+        <div>
+          <h2 class="text-base font-bold text-white">Agendar Horário</h2>
+          <p class="text-xs text-gray-400 mt-0.5">
+            Escolha o barbeiro e a data para ver os horários disponíveis.
+          </p>
+        </div>
+
+        <!-- Barbeiro -->
+        <div>
+          <label for="client-barber" class="block text-xs font-medium text-gray-300 mb-1.5">Barbeiro</label>
+          <select
+            id="client-barber"
+            class="w-full px-3 py-2.5 rounded-xl bg-bgInput border border-borderSubtle text-sm text-white focus:outline-none focus:border-gold transition-colors"
+          >
+            <!-- Gerado via JS -->
+          </select>
+        </div>
+
+        <!-- Data -->
+        <div>
+          <label for="client-date" class="block text-xs font-medium text-gray-300 mb-1.5">Data</label>
+          <input
+            id="client-date"
+            type="date"
+            class="w-full px-3 py-2.5 rounded-xl bg-bgInput border border-borderSubtle text-sm text-white focus:outline-none focus:border-gold transition-colors"
+          />
+          <div class="flex items-center justify-between mt-1.5">
+            <span id="client-weekday-label" class="text-xs font-semibold text-gold"></span>
+            <span id="client-day-hours-label" class="text-[11px] text-gray-400"></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Grade de Horários -->
+      <div class="bg-bgCard border border-borderSubtle rounded-2xl p-4 shadow-lg space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-bold text-white">Horários disponíveis</h3>
+          <span id="slots-count-badge" class="text-[11px] text-gray-400"></span>
+        </div>
+
+        <div id="client-slots-container" class="space-y-3">
+          <!-- Gerado via JS -->
+        </div>
+      </div>
+
+      <!-- Lista de agendamentos realizados nesta data -->
+      <div class="bg-bgCard border border-borderSubtle rounded-2xl p-4 shadow-lg space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-bold text-white">Agendamentos desta data</h3>
+          <button id="btn-clear-day-bookings" type="button" class="text-[11px] text-red-400 hover:text-red-300 hidden">
+            Limpar dia
+          </button>
+        </div>
+        <div id="client-bookings-list" class="space-y-2 text-xs text-gray-400">
+          <!-- Gerado via JS -->
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Modal de Confirmação de Agendamento -->
+  <div id="booking-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+    <div class="w-full max-w-sm bg-bgCard border border-borderSubtle rounded-2xl p-5 shadow-2xl space-y-4">
+      <div class="flex items-start justify-between">
+        <div>
+          <h3 class="text-base font-bold text-white">Confirmar agendamento</h3>
+          <p id="modal-booking-info" class="text-xs text-gold mt-0.5 font-medium"></p>
+        </div>
+        <button id="btn-close-modal" type="button" class="text-gray-400 hover:text-white text-xl leading-none px-1">&times;</button>
+      </div>
+
+      <form id="booking-form" class="space-y-3">
+        <div>
+          <label for="customer-name" class="block text-xs font-medium text-gray-300 mb-1">Seu nome</label>
+          <input
+            id="customer-name"
+            type="text"
+            required
+            placeholder="Ex: João Silva"
+            class="w-full px-3 py-2.5 rounded-xl bg-bgInput border border-borderSubtle text-sm text-white placeholder-gray-500 focus:outline-none focus:border-gold"
+          />
+        </div>
+        <div>
+          <label for="customer-phone" class="block text-xs font-medium text-gray-300 mb-1">Telefone / WhatsApp</label>
+          <input
+            id="customer-phone"
+            type="tel"
+            required
+            placeholder="Ex: (27) 99999-9999"
+            class="w-full px-3 py-2.5 rounded-xl bg-bgInput border border-borderSubtle text-sm text-white placeholder-gray-500 focus:outline-none focus:border-gold"
+          />
+        </div>
+
+        <div class="flex gap-2 pt-1">
+          <button
+            id="btn-cancel-modal"
+            type="button"
+            class="flex-1 py-2.5 rounded-xl bg-bgInput border border-borderSubtle text-sm font-medium text-gray-300 hover:border-gray-500"
+          >
+            Cancelar
+          </button>
+          <button
+            type="submit"
+            class="flex-1 py-2.5 rounded-xl bg-gold hover:bg-goldHover text-bgBase text-sm font-bold"
+          >
+            Agendar
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast de feedback visual -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2.5 rounded-xl bg-gold text-bgBase text-xs font-bold shadow-xl whitespace-nowrap">
+  </div>
+
+  <script>
+    // ==============================
+    // CONSTANTES E ESTADO PADRÃO
+    // ==============================
+    const STORAGE_KEY_CONFIG = 'barberagenda_config_v2';
+    const STORAGE_KEY_BOOKINGS = 'barberagenda_bookings_v2';
+
+    const DAYS = [
+      { key: 'mon', short: 'Seg', full: 'Segunda-feira', jsDay: 1 },
+      { key: 'tue', short: 'Ter', full: 'Terça-feira',   jsDay: 2 },
+      { key: 'wed', short: 'Qua', full: 'Quarta-feira',  jsDay: 3 },
+      { key: 'thu', short: 'Qui', full: 'Quinta-feira',  jsDay: 4 },
+      { key: 'fri', short: 'Sex', full: 'Sexta-feira',   jsDay: 5 },
+      { key: 'sat', short: 'Sáb', full: 'Sábado',        jsDay: 6 },
+      { key: 'sun', short: 'Dom', full: 'Domingo',       jsDay: 0 }
+    ];
+
+    const DEFAULT_CONFIG = {
+      barbers: 'Barbeiro Principal',
+      scheduleByDay: {
+        mon: { enabled: true,  open: '09:00', close: '19:00', interval: 30, shifts: { morning: true, afternoon: true, night: false } },
+        tue: { enabled: true,  open: '09:00', close: '19:00', interval: 30, shifts: { morning: true, afternoon: true, night: false } },
+        wed: { enabled: true,  open: '09:00', close: '19:00', interval: 30, shifts: { morning: true, afternoon: true, night: false } },
+        thu: { enabled: true,  open: '09:00', close: '20:00', interval: 30, shifts: { morning: true, afternoon: true, night: true  } },
+        fri: { enabled: true,  open: '09:00', close: '20:00', interval: 30, shifts: { morning: true, afternoon: true, night: true  } },
+        sat: { enabled: true,  open: '08:00', close: '18:00', interval: 30, shifts: { morning: true, afternoon: true, night: false } },
+        sun: { enabled: false, open: '09:00', close: '13:00', interval: 30, shifts: { morning: true, afternoon: false, night: false } }
+      }
+    };
+
+    let config = loadConfig();
+    let bookings = loadBookings();
+    let selectedDayKey = 'mon';
+    let pendingSlot = null;
+
+    // ==============================
+    // FUNÇÕES DE ARMAZENAMENTO
+    // ==============================
+    function loadConfig() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_CONFIG);
+        if (!raw) return structuredClone(DEFAULT_CONFIG);
+        const parsed = JSON.parse(raw);
+        // Garante que todos os dias existam caso o objeto salvo esteja incompleto
+        const merged = structuredClone(DEFAULT_CONFIG);
+        if (typeof parsed.barbers === 'string' && parsed.barbers.trim()) {
+          merged.barbers = parsed.barbers;
+        }
+        if (parsed.scheduleByDay) {
+          for (const d of DAYS) {
+            if (parsed.scheduleByDay[d.key]) {
+              merged.scheduleByDay[d.key] = {
+                ...merged.scheduleByDay[d.key],
+                ...parsed.scheduleByDay[d.key],
+                shifts: {
+                  ...merged.scheduleByDay[d.key].shifts,
+                  ...(parsed.scheduleByDay[d.key].shifts || {})
+                }
+              };
+            }
+          }
+        }
+        return merged;
+      } catch (e) {
+        return structuredClone(DEFAULT_CONFIG);
+      }
+    }
+
+    function saveConfig(showFeedback = true) {
+      try {
+        localStorage.setItem(STORAGE_KEY_CONFIG, JSON.stringify(config));
+        if (showFeedback) showToast('Configurações salvas com sucesso!');
+      } catch (e) {
+        showToast('Erro ao salvar no navegador.');
+      }
+    }
+
+    function loadBookings() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_BOOKINGS);
+        return raw ? JSON.parse(raw) : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function saveBookings() {
+      try {
+        localStorage.setItem(STORAGE_KEY_BOOKINGS, JSON.stringify(bookings));
+      } catch (e) {
+        showToast('Erro ao salvar agendamento.');
+      }
+    }
+
+    // ==============================
+    // UTILITÁRIOS
+    // ==============================
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden', 'toast-animate');
+      void el.offsetWidth; // força reflow
+      el.classList.add('toast-animate');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        el.classList.add('hidden');
+      }, 2400);
+    }
+
+    function getTodayISO() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, '0');
+      const d = String(now.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function getDayInfoFromDateStr(dateStr) {
+      const [y, m, d] = dateStr.split('-').map(Number);
+      const dt = new Date(y, m - 1, d);
+      const jsDay = dt.getDay();
+      return DAYS.find(item => item.jsDay === jsDay) || DAYS[0];
+    }
+
+    function timeToMinutes(t) {
+      const [h, m] = (t || '00:00').split(':').map(Number);
+      return h * 60 + m;
+    }
+
+    function minutesToTime(total) {
+      const h = String(Math.floor(total / 60)).padStart(2, '0');
+      const m = String(total % 60).padStart(2, '0');
+      return `${h}:${m}`;
+    }
+
+    function getShiftForMinutes(mins) {
+      if (mins < 12 * 60) return 'morning';
+      if (mins < 18 * 60) return 'afternoon';
+      return 'night';
+    }
+
+    function getBarberList() {
+      const list = (config.barbers || '')
+        .split(',')
+        .map(s => s.trim())
+        .filter(Boolean);
+      return list.length ? list : ['Barbeiro Principal'];
+    }
+
+    // ==============================
+    // RENDERIZAÇÃO DO PAINEL
+    // ==============================
+    function renderDayTabs() {
+      const container = document.getElementById('day-tabs');
+      container.innerHTML = '';
+
+      DAYS.forEach(day => {
+        const cfg = config.scheduleByDay[day.key];
+        const isActive = day.key === selectedDayKey;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.setAttribute('role', 'tab');
+        btn.setAttribute('aria-selected', String(isActive));
+
+        btn.className = [
+          'flex flex-col items-center justify-center py-2 px-1 rounded-xl border text-xs font-semibold transition-all active:scale-95',
+          isActive
+            ? 'bg-gold text-bgBase border-gold shadow-sm'
+            : 'bg-bgInput text-gray-300 border-borderSubtle hover:border-gold/50'
+        ].join(' ');
+
+        const dotColor = cfg.enabled
+          ? (isActive ? 'bg-emerald-900' : 'bg-emerald-400')
+          : (isActive ? 'bg-red-900' : 'bg-gray-600');
+
+        btn.innerHTML = `
+          <span>${day.short}</span>
+          <span class="w-1.5 h-1.5 rounded-full mt-1 ${dotColor}" title="${cfg.enabled ? 'Aberto' : 'Fechado'}"></span>
+        `;
+
+        btn.addEventListener('click', () => {
+          selectedDayKey = day.key;
+          renderDayTabs();
+          renderDayEditor();
+        });
+
+        container.appendChild(btn);
+      });
+    }
+
+    function renderDayEditor() {
+      const dayInfo = DAYS.find(d => d.key === selectedDayKey);
+      const cfg = config.scheduleByDay[selectedDayKey];
+
+      document.getElementById('selected-day-title').textContent = dayInfo.full;
+      const badge = document.getElementById('selected-day-badge');
+      badge.textContent = cfg.enabled ? 'Aberto neste dia' : 'Fechado / Folga';
+      badge.className = cfg.enabled
+        ? 'text-[11px] text-emerald-400 font-medium'
+        : 'text-[11px] text-red-400 font-medium';
+
+      const toggle = document.getElementById('day-enabled-toggle');
+      toggle.checked = cfg.enabled;
+
+      const fieldsContainer = document.getElementById('day-fields-container');
+      fieldsContainer.classList.toggle('opacity-40', !cfg.enabled);
+      fieldsContainer.classList.toggle('pointer-events-none', !cfg.enabled);
+
+      document.getElementById('shift-morning').checked = !!cfg.shifts.morning;
+      document.getElementById('shift-afternoon').checked = !!cfg.shifts.afternoon;
+      document.getElementById('shift-night').checked = !!cfg.shifts.night;
+
+      document.getElementById('day-open').value = cfg.open;
+      document.getElementById('day-close').value = cfg.close;
+      document.getElementById('day-interval').value = String(cfg.interval);
+
+      document.getElementById('barbers-input').value = config.barbers;
+      renderWeekSummary();
+    }
+
+    function renderWeekSummary() {
+      const container = document.getElementById('week-summary');
+      container.innerHTML = DAYS.map(day => {
+        const cfg = config.scheduleByDay[day.key];
+        const statusHtml = cfg.enabled
+          ? `<span class="text-gray-200 font-medium">${cfg.open} – ${cfg.close} <span class="text-gray-500">(${cfg.interval}m)</span></span>`
+          : `<span class="text-red-400 font-medium">Fechado</span>`;
+
+        return `
+          <div class="flex items-center justify-between py-1.5 px-2.5 rounded-lg bg-bgInput border border-borderSubtle/70">
+            <span class="font-semibold text-gray-300">${day.full}</span>
+            ${statusHtml}
+          </div>
+        `;
+      }).join('');
+    }
+
+    function bindAdminEvents() {
+      document.getElementById('day-enabled-toggle').addEventListener('change', (e) => {
+        config.scheduleByDay[selectedDayKey].enabled = e.target.checked;
+        saveConfig(false);
+        renderDayTabs();
+        renderDayEditor();
+      });
+
+      ['morning', 'afternoon', 'night'].forEach(shift => {
+        document.getElementById(`shift-${shift}`).addEventListener('change', (e) => {
+          config.scheduleByDay[selectedDayKey].shifts[shift] = e.target.checked;
+          saveConfig(false);
+        });
+      });
+
+      document.getElementById('day-open').addEventListener('change', (e) => {
+        config.scheduleByDay[selectedDayKey].open = e.target.value;
+        saveConfig(false);
+        renderWeekSummary();
+      });
+
+      document.getElementById('day-close').addEventListener('change', (e) => {
+        config.scheduleByDay[selectedDayKey].close = e.target.value;
+        saveConfig(false);
+        renderWeekSummary();
+      });
+
+      document.getElementById('day-interval').addEventListener('change', (e) => {
+        config.scheduleByDay[selectedDayKey].interval = Number(e.target.value);
+        saveConfig(false);
+        renderWeekSummary();
+      });
+
+      document.getElementById('barbers-input').addEventListener('input', (e) => {
+        config.barbers = e.target.value;
+        saveConfig(false);
+      });
+
+      // Copiar para dias úteis (Seg-Sex)
+      document.getElementById('btn-copy-weekdays').addEventListener('click', () => {
+        const source = config.scheduleByDay[selectedDayKey];
+        ['mon', 'tue', 'wed', 'thu', 'fri'].forEach(key => {
+          config.scheduleByDay[key] = structuredClone(source);
+        });
+        saveConfig(false);
+        renderDayTabs();
+        renderDayEditor();
+        showToast('Horário copiado para Seg–Sex!');
+      });
+
+      // Copiar para todos os dias
+      document.getElementById('btn-copy-all').addEventListener('click', () => {
+        const source = config.scheduleByDay[selectedDayKey];
+        DAYS.forEach(d => {
+          config.scheduleByDay[d.key] = structuredClone(source);
+        });
+        saveConfig(false);
+        renderDayTabs();
+        renderDayEditor();
+        showToast('Horário copiado para todos os dias!');
+      });
+
+      document.getElementById('btn-save-config').addEventListener('click', () => {
+        config.barbers = document.getElementById('barbers-input').value.trim() || 'Barbeiro Principal';
+        saveConfig(true);
+        renderClientView();
+      });
+    }
+
+    // ==============================
+    // RENDERIZAÇÃO ÁREA DO CLIENTE
+    // ==============================
+    function renderClientBarbers() {
+      const select = document.getElementById('client-barber');
+      const current = select.value;
+      const barbers = getBarberList();
+      select.innerHTML = barbers.map(b => `<option value="${b}">${b}</option>`).join('');
+      if (barbers.includes(current)) {
+        select.value = current;
+      }
+    }
+
+    function generateSlotsForDay(cfg) {
+      if (!cfg || !cfg.enabled) return [];
+      const start = timeToMinutes(cfg.open);
+      const end = timeToMinutes(cfg.close);
+      const step = Number(cfg.interval) || 30;
+      if (isNaN(start) || isNaN(end) || start >= end) return [];
+
+      const slots = [];
+      let cur = start;
+      while (cur + step <= end) {
+        const shift = getShiftForMinutes(cur);
+        if (cfg.shifts && cfg.shifts[shift]) {
+          slots.push({ time: minutesToTime(cur), shift });
+        }
+        cur += step;
+      }
+      return slots;
+    }
+
+    function renderClientView() {
+      renderClientBarbers();
+
+      const dateInput = document.getElementById('client-date');
+      if (!dateInput.value) dateInput.value = getTodayISO();
+
+      const dateStr = dateInput.value;
+      const barber = document.getElementById('client-barber').value;
+      const dayInfo = getDayInfoFromDateStr(dateStr);
+      const cfg = config.scheduleByDay[dayInfo.key];
+
+      document.getElementById('client-weekday-label').textContent = dayInfo.full;
+      document.getElementById('client-day-hours-label').textContent = cfg.enabled
+        ? `${cfg.open} às ${cfg.close} • ${cfg.interval} min`
+        : 'Fechado';
+
+      const container = document.getElementById('client-slots-container');
+      const countBadge = document.getElementById('slots-count-badge');
+
+      if (!cfg.enabled) {
+        countBadge.textContent = '';
+        container.innerHTML = `
+          <div class="text-center py-6 px-4 rounded-xl bg-bgInput border border-borderSubtle">
+            <p class="text-sm font-bold text-red-400">Barbearia fechada (${dayInfo.full})</p>
+            <p class="text-xs text-gray-400 mt-1">Selecione outra data para encontrar horários disponíveis.</p>
+          </div>
+        `;
+        renderClientBookings(dateStr, barber);
+        return;
+      }
+
+      const slots = generateSlotsForDay(cfg);
+      if (!slots.length) {
+        countBadge.textContent = '0 horários';
+        container.innerHTML = `
+          <div class="text-center py-6 px-4 rounded-xl bg-bgInput border border-borderSubtle">
+            <p class="text-sm font-bold text-gray-300">Nenhum horário disponível</p>
+            <p class="text-xs text-gray-400 mt-1">Verifique os turnos ou o intervalo configurado para ${dayInfo.full}.</p>
+          </div>
+        `;
+        renderClientBookings(dateStr, barber);
+        return;
+      }
+
+      const bookedTimes = new Set(
+        bookings
+          .filter(b => b.date === dateStr && b.barber === barber)
+          .map(b => b.time)
+      );
+
+      const availableCount = slots.filter(s => !bookedTimes.has(s.time)).length;
+      countBadge.textContent = `${availableCount} livre(s)`;
+
+      const shiftLabels = {
+        morning: 'Manhã',
+        afternoon: 'Tarde',
+        night: 'Noite'
+      };
+
+      const grouped = { morning: [], afternoon: [], night: [] };
+      slots.forEach(s => grouped[s.shift].push(s.time));
+
+      container.innerHTML = '';
+      ['morning', 'afternoon', 'night'].forEach(shift => {
+        if (!grouped[shift].length) return;
+        const block = document.createElement('div');
+        block.innerHTML = `<p class="text-[11px] font-semibold uppercase tracking-wider text-gray-400 mb-2">${shiftLabels[shift]}</p>`;
+
+        const grid = document.createElement('div');
+        grid.className = 'grid grid-cols-4 gap-2';
+
+        grouped[shift].forEach(time => {
+          const isBooked = bookedTimes.has(time);
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.disabled = isBooked;
+          btn.textContent = isBooked ? 'Ocup.' : time;
+          btn.title = isBooked ? `${time} - Horário ocupado` : `Agendar às ${time}`;
+
+          btn.className = isBooked
+            ? 'py-2 rounded-xl text-xs font-semibold bg-bgInput border border-borderSubtle text-gray-600 line-through cursor-not-allowed'
+            : 'py-2 rounded-xl text-xs font-bold bg-bgInput border border-borderSubtle text-white hover:border-gold hover:text-gold active:scale-95 transition-all';
+
+          if (!isBooked) {
+            btn.addEventListener('click', () => openBookingModal(dateStr, dayInfo.full, barber, time));
+          }
+          grid.appendChild(btn);
+        });
+
+        block.appendChild(grid);
+        container.appendChild(block);
+      });
+
+      renderClientBookings(dateStr, barber);
+    }
+
+    function renderClientBookings(dateStr, barber) {
+      const listEl = document.getElementById('client-bookings-list');
+      const clearBtn = document.getElementById('btn-clear-day-bookings');
+      const dayBookings = bookings
+        .filter(b => b.date === dateStr && b.barber === barber)
+        .sort((a, b) => a.time.localeCompare(b.time));
+
+      clearBtn.classList.toggle('hidden', dayBookings.length === 0);
+
+      if (!dayBookings.length) {
+        listEl.innerHTML = `<p class="text-xs text-gray-500">Nenhum agendamento para esta data e barbeiro.</p>`;
+        return;
+      }
+
+      listEl.innerHTML = dayBookings.map(b => `
+        <div class="flex items-center justify-between p-2.5 rounded-xl bg-bgInput border border-borderSubtle">
+          <div>
+            <span class="font-bold text-gold">${b.time}</span>
+            <span class="mx-1.5 text-gray-600">•</span>
+            <span class="text-gray-200 font-medium">${b.name}</span>
+            <p class="text-[11px] text-gray-500 mt-0.5">${b.phone}</p>
+          </div>
+          <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+            Confirmado
+          </span>
+        </div>
+      `).join('');
+    }
+
+    // ==============================
+    // MODAL DE AGENDAMENTO
+    // ==============================
+    function openBookingModal(dateStr, dayName, barber, time) {
+      pendingSlot = { date: dateStr, barber, time };
+      document.getElementById('modal-booking-info').textContent = `${dayName} (${dateStr.split('-').reverse().join('/')}) às ${time} • ${barber}`;
+      document.getElementById('customer-name').value = '';
+      document.getElementById('customer-phone').value = '';
+      const modal = document.getElementById('booking-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeBookingModal() {
+      pendingSlot = null;
+      const modal = document.getElementById('booking-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function bindClientEvents() {
+      document.getElementById('client-barber').addEventListener('change', renderClientView);
+      document.getElementById('client-date').addEventListener('change', renderClientView);
+
+      document.getElementById('btn-close-modal').addEventListener('click', closeBookingModal);
+      document.getElementById('btn-cancel-modal').addEventListener('click', closeBookingModal);
+
+      document.getElementById('booking-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        if (!pendingSlot) return;
+
+        const name = document.getElementById('customer-name').value.trim();
+        const phone = document.getElementById('customer-phone').value.trim();
+        if (!name || !phone) return;
+
+        bookings.push({
+          id: Date.now(),
+          date: pendingSlot.date,
+          barber: pendingSlot.barber,
+          time: pendingSlot.time,
+          name,
+          phone
+        });
+
+        saveBookings();
+        closeBookingModal();
+        renderClientView();
+        showToast('Horário agendado com sucesso!');
+      });
+
+      document.getElementById('btn-clear-day-bookings').addEventListener('click', () => {
+        const dateStr = document.getElementById('client-date').value;
+        const barber = document.getElementById('client-barber').value;
+        bookings = bookings.filter(b => !(b.date === dateStr && b.barber === barber));
+        saveBookings();
+        renderClientView();
+        showToast('Agendamentos do dia removidos.');
+      });
+    }
+
+    // ==============================
+    // ALTERNÂNCIA ENTRE ABAS
+    // ==============================
+    function switchTab(tab) {
+      const adminView = document.getElementById('view-admin');
+      const clientView = document.getElementById('view-client');
+      const tabAdmin = document.getElementById('tab-admin');
+      const tabClient = document.getElementById('tab-client');
+
+      if (tab === 'admin') {
+        adminView.classList.remove('hidden');
+        clientView.classList.add('hidden');
+        tabAdmin.className = 'flex-1 py-2.5 px-3 rounded-xl text-sm font-semibold transition-all duration-150 bg-gold text-bgBase shadow-sm';
+        tabClient.className = 'flex-1 py-2.5 px-3 rounded-xl text-sm font-semibold transition-all duration-150 bg-bgCard text-gray-200 border border-borderSubtle hover:border-gold/50';
+      } else {
+        adminView.classList.add('hidden');
+        clientView.classList.remove('hidden');
+        tabClient.className = 'flex-1 py-2.5 px-3 rounded-xl text-sm font-semibold transition-all duration-150 bg-gold text-bgBase shadow-sm';
+        tabAdmin.className = 'flex-1 py-2.5 px-3 rounded-xl text-sm font-semibold transition-all duration-150 bg-bgCard text-gray-200 border border-borderSubtle hover:border-gold/50';
+        renderClientView();
+      }
+    }
+
+    // ==============================
+    // INICIALIZAÇÃO
+    // ==============================
+    window.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('tab-admin').addEventListener('click', () => switchTab('admin'));
+      document.getElementById('tab-client').addEventListener('click', () => switchTab('client'));
+
+      bindAdminEvents();
+      bindClientEvents();
+
+      renderDayTabs();
+      renderDayEditor();
+      document.getElementById('client-date').value = getTodayISO();
+      renderClientView();
+    });
+  </script>
+</body>
+</html>
